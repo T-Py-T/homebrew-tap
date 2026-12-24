@@ -35,11 +35,6 @@ Do not open a public issue with exploit details, live tokens, or credential mate
 ## Related documentation
 
 - [README.md](README.md) — install, package layout, and change validation
+- [docs/mac-ogcs-troubleshooting.md](docs/mac-ogcs-troubleshooting.md) — token, download, checksum, and Gatekeeper troubleshooting for `mac-ogcs`
 - [LICENSE](LICENSE) — MIT for tap-owned files; packaged software keeps its own license
 - [T-Py-T/chezmoi-dotfiles](https://github.com/T-Py-T/chezmoi-dotfiles) — Brewfiles that consume this tap (separate security boundary)
-
-## Tip-cite
-
-Default-branch tip prefix: `6912f058` (`main`, Ship 248 merge). This pull request is pending
-Steward resolve against that tip. Tip citation only — not READY, not a score or
-bake-off claim, and not AUTH unpark.
