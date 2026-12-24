@@ -1,0 +1,22 @@
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: cef0300fd0fc4d2a87a85fa2093c6b283ea36f4b # v5.0.0
+    hooks:
+      - id: check-yaml
+      - id: check-merge-conflict
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: d5c275d6b2140fcb59bc3f58b8dd5350f5b19df6 # v8.24.2
+    hooks:
+      - id: gitleaks
+
+  - repo: local
+    hooks:
+      - id: tap-syntax
+        name: Validate Homebrew tap syntax and style
+        language: system
+        entry: ./scripts/ci-local.sh --fast
+        pass_filenames: false
+        files: ^(Formula|Casks|lib|Templates|test|scripts)/|\.(rb|tmpl|sh)$

@@ -3,22 +3,69 @@ name: brew test-bot
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - "Formula/**"
+      - "Casks/**"
+      - "lib/**"
+      - "Templates/**"
+      - "test/**"
+      - "scripts/**"
+      - ".github/workflows/tests.yml"
+      - ".pre-commit-config.yaml"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test-bot:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
     steps:
-      - name: Checkout exact pull request source
+      - name: Checkout exact source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - name: Set up Homebrew
-        uses: Homebrew/actions/setup-homebrew@e99025eb970cfa124b8284a35463d87426917478 # 2026.09.28.1
+        uses: Homebrew/actions/setup-homebrew@adc387859055a3361ce97cd8b835d79563269a3f # 2026.12.21.1
 
-      - name: Validate tap syntax
+      - name: Run tap checks
         env:
           HOMEBREW_GITHUB_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: brew test-bot --only-tap-syntax --tap=t-py-t/tap
+        run: ./scripts/ci-local.sh
+
+  macos-atomic-smoke:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout exact source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      # setup-homebrew links the t-py-t/tap tap to this checkout, so the
+      # install below builds the formula under review. The npm release it
+      # downloads is public, so unlike test-bot this job sets no
+      # HOMEBREW_GITHUB_API_TOKEN of its own.
+      - name: Set up Homebrew
+        uses: Homebrew/actions/setup-homebrew@adc387859055a3361ce97cd8b835d79563269a3f # 2026.12.21.1
+
+      - name: Install atomic
+        run: brew install --formula t-py-t/tap/atomic
+
+      - name: Run atomic
+        run: atomic --help
+
+      - name: Run the formula test
+        run: brew test t-py-t/tap/atomic
+
+      # Named rather than `--installed`, which audits every installed formula,
+      # including the runner's own, and ignores named arguments.
+      - name: Audit the formula
+        run: brew audit --formula t-py-t/tap/atomic
