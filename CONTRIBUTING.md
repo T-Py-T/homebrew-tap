@@ -48,6 +48,8 @@ pre-commit run --all-files
 
 CI runs only on pull requests and manual dispatches, in two jobs: `test-bot`
 on Ubuntu and `macos-atomic-smoke` on macOS. Neither installs `mac-ogcs`.
+Pull requests that change only docs skip CI, so run the local checks for
+those too.
 When GitHub Actions shows **CI blocked by billing**, or skips a job with no
 runner, run these locally for parity with the `test-bot` job and paste the
 results in the pull request:

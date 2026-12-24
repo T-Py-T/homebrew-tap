@@ -7,8 +7,8 @@
 A public [Homebrew tap](https://docs.brew.sh/How-to-Create-and-Maintain-a-Tap)
 with a formula for the `atomic` coding-agent runtime and a Cask for
 `mac-ogcs`, a terminal Outlook-to-Google Calendar sync. Every definition,
-checksum and template is readable here, and every pull request goes through
-`brew test-bot`.
+checksum and template is readable here, and every pull request that changes a
+package, template, test or check goes through `brew test-bot`.
 
 [![brew test-bot](https://github.com/T-Py-T/homebrew-tap/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/T-Py-T/homebrew-tap/actions/workflows/tests.yml)
 
@@ -171,6 +171,11 @@ much:
 
 - **Triggers:** pull requests and manual `workflow_dispatch` runs only. It
   never runs on branch pushes or on a schedule.
+- **Docs-only pull requests skip CI.** The workflow's path filters start it
+  only when a pull request touches `Formula/`, `Casks/`, `lib/`,
+  `Templates/`, `test/`, `scripts/`, the workflow file or
+  `.pre-commit-config.yaml`. A pull request that touches none of those, such
+  as one that changes only Markdown, runs no jobs.
 - **`test-bot`** (`ubuntu-latest`): runs `brew test-bot --only-tap-syntax`
   (`brew style`, `brew readall` for every OS and architecture, and
   `brew audit --tap`) plus the unit tests. It runs on Ubuntu, so it does
@@ -179,7 +184,8 @@ much:
 - **`macos-atomic-smoke`** (`macos-latest`): installs `Formula/atomic.rb`
   from the pull request's commit, without `HOMEBREW_GITHUB_API_TOKEN`. The
   install exercises the embedded PostgreSQL Mach-O path rewrite. The job then
-  runs `atomic --help`, `brew test` and `brew audit --installed`.
+  runs `atomic --help`, `brew test` and
+  `brew audit --formula t-py-t/tap/atomic`.
 - **`mac-ogcs` is not in CI.** Installing it needs a token with access to the
   private release (`HOMEBREW_GITHUB_API_TOKEN`), so it is tested by hand and
   left out of public CI on purpose.
