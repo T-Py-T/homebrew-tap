@@ -31,7 +31,7 @@ cask "mac-ogcs" do
 
   binary "mac-ogcs"
 
-  # No zap stanza required
+  zap :not_required
 
   caveats <<~EOS
     This private release requires HOMEBREW_GITHUB_API_TOKEN when Homebrew

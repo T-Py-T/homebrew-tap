@@ -1,18 +1,45 @@
+# frozen_string_literal: true
+
 cask "mac-ogcs" do
-  arch arm: "arm64", intel: "x86_64"
+  require_relative "../lib/mac_ogcs_private_repository_release_download_strategy"
 
   version "VERSION"
-  sha256 arm:   "ARM64_SHA256",
-         intel: "X86_64_SHA256"
 
-  url "https://github.com/T-Py-T/mac-ogcs/releases/download/v#{version}/mac-ogcs_#{version}_darwin_#{arch}.tar.gz"
+  on_macos do
+    on_arm do
+      sha256 "ARM64_SHA256"
+      url "https://github.com/T-Py-T/mac-ogcs/releases/download/v#{version}/mac-ogcs_#{version}_darwin_arm64.zip",
+          using: MacOgcsPrivateRepositoryReleaseDownloadStrategy
+    end
+    on_intel do
+      sha256 "AMD64_SHA256"
+      url "https://github.com/T-Py-T/mac-ogcs/releases/download/v#{version}/mac-ogcs_#{version}_darwin_amd64.zip",
+          using: MacOgcsPrivateRepositoryReleaseDownloadStrategy
+    end
+  end
+
   name "mac-ogcs"
-  desc "Privacy-first Outlook-to-Google Calendar sync for macOS terminals"
+  desc "Privacy-first Outlook-to-Google Calendar sync for terminals"
   homepage "https://github.com/T-Py-T/mac-ogcs"
+
+  livecheck do
+    skip "Auto-generated on release."
+  end
+
+  depends_on :macos
 
   binary "mac-ogcs"
 
+  zap :not_required
+
   caveats <<~EOS
-    Run `mac-ogcs init` after installation. Credentials are stored in macOS Keychain.
+    This private release requires HOMEBREW_GITHUB_API_TOKEN when Homebrew
+    downloads or upgrades it. Run `mac-ogcs`; press n to Sync now, r for a
+    persistent recurring schedule, or g for Google source-calendar name and
+    colour settings.
+
+    The macOS binary is Developer ID signed with hardened runtime and its
+    release ZIP is notarized by Apple. This Cask preserves normal macOS
+    quarantine metadata and does not bypass Gatekeeper.
   EOS
 end
