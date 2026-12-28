@@ -9,14 +9,28 @@ class Atomic < Formula
 
   def install
     system "npm", "install", *std_npm_args
-    fix_embedded_postgres_links
-    bin.install_symlink libexec/"bin/atomic"
+    node_modules = libexec/"lib/node_modules/@bastani/atomic/node_modules"
+    arch = Hardware::CPU.arm? ? "arm64" : "x64"
+    remove_non_native_prebuilds(node_modules, "#{OS.kernel_name.downcase}-#{arch}")
+    fix_embedded_postgres_links(node_modules, var/"atomic"/version)
+    # The `#!/usr/bin/env node` shebang takes the first `node` on PATH and atomic
+    # relaunches itself with that same binary, so an older `node` must not win.
+    (bin/"atomic").write_env_script libexec/"bin/atomic", PATH: "#{formula_opt_bin("node")}:$PATH"
   end
 
-  def fix_embedded_postgres_links
+  def remove_non_native_prebuilds(node_modules, native_platform)
+    prebuilds = node_modules.glob("**/native/*/prebuilds/*").select(&:directory?)
+    # No match means upstream's platform names have changed; keeping every
+    # prebuild leaves the package one it can load instead of none.
+    return if prebuilds.none? { |prebuild| prebuild.basename.to_s == native_platform }
+
+    prebuilds.each { |prebuild| rm_r prebuild if prebuild.basename.to_s != native_platform }
+  end
+
+  def fix_embedded_postgres_links(node_modules, destination_root)
     return unless OS.mac?
 
-    native_dirs = Dir[libexec/"lib/node_modules/@bastani/atomic/node_modules/@embedded-postgres/*/native"]
+    native_dirs = Dir[node_modules/"@embedded-postgres/*/native"]
     native_dirs.each do |native_dir|
       Dir["#{native_dir}/**/*"].select { |path| File.file?(path) }.each do |path|
         id_output = Utils.safe_popen_read("/usr/bin/otool", "-D", path)
@@ -34,7 +48,7 @@ class Atomic < Formula
       end
 
       architecture = Pathname(native_dir).parent.basename.to_s
-      destination = var/"atomic"/version/architecture/"native"
+      destination = destination_root/architecture/"native"
       destination.parent.mkpath
       rm_r destination if destination.exist?
       mv native_dir, destination
